@@ -1,0 +1,26 @@
+schema:
+  - graph/*.graphqls
+
+exec:
+  filename: internal/handler/graphql/generated.go
+  package: graphql
+
+model:
+  filename: internal/boundary/models_gen.go
+  package: boundary
+
+resolver:
+  layout: follow-schema
+  dir: internal/handler/graphql
+  package: graphql
+  filename_template: "{name}.resolvers.go"
+
+models:
+  Post:
+    fields:
+      comments:
+        resolver: true
+  Comment:
+    fields:
+      replies:
+        resolver: true
