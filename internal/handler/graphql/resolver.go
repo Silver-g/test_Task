@@ -1,8 +1,12 @@
 package graphql
 
 import (
+	"forum_service/internal/boundary"
 	"forum_service/internal/service/commentservice"
 	"forum_service/internal/service/postservice"
+	"sync"
+
+	"github.com/google/uuid"
 )
 
 // This file will not be regenerated automatically.
@@ -13,4 +17,7 @@ import (
 type Resolver struct {
 	PostService    postservice.PostService
 	CommentService commentservice.CommentService
+
+	SubMu       sync.Mutex
+	Subscribers map[uuid.UUID][]chan *boundary.Comment
 }

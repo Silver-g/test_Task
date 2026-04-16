@@ -131,7 +131,18 @@ mutation {
   }
 }
 ```
-
+### Подписка на новые комментарии поста 
+```graphql
+subscription {
+  commentAdded(postId: "UUID_ПОСТА") {
+    id
+    content
+    author
+    parentId
+    createdAt
+  }
+}
+```
 ### Тесты
 
 ```bash

@@ -4,9 +4,7 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/99designs/gqlgen/graphql/handler"
-	"github.com/99designs/gqlgen/graphql/playground"
-
+	"forum_service/internal/boundary"
 	"forum_service/internal/config"
 	graphqlHandler "forum_service/internal/handler/graphql"
 	"forum_service/internal/service/commentservice"
@@ -14,6 +12,11 @@ import (
 	"forum_service/internal/storage"
 	"forum_service/internal/storage/inmemory"
 	"forum_service/internal/storage/postgres"
+
+	"github.com/99designs/gqlgen/graphql/handler"
+	"github.com/99designs/gqlgen/graphql/handler/transport"
+	"github.com/99designs/gqlgen/graphql/playground"
+	"github.com/google/uuid"
 )
 
 func main() {
@@ -48,12 +51,13 @@ func main() {
 	resolver := &graphqlHandler.Resolver{
 		PostService:    postService,
 		CommentService: commentService,
+		Subscribers:    make(map[uuid.UUID][]chan *boundary.Comment),
 	}
 
 	srv := handler.NewDefaultServer(
 		graphqlHandler.NewExecutableSchema(graphqlHandler.Config{Resolvers: resolver}),
 	)
-
+	srv.AddTransport(&transport.Websocket{})
 	http.Handle("/", playground.Handler("Forum GraphQL", "/query"))
 	http.Handle("/query", srv)
 

@@ -14,8 +14,8 @@ import (
 )
 
 // Replies is the resolver for the replies field.
-func (r *commentResolver) Replies(ctx context.Context, obj *boundary.Comment, limit *int, offset *int) ([]*boundary.Comment, error) {
-	commentId, err := uuid.Parse(obj.ID)
+func (r *commentResolver) Replies(ctx context.Context, input *boundary.Comment, limit *int, offset *int) ([]*boundary.Comment, error) {
+	commentId, err := uuid.Parse(input.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -39,12 +39,41 @@ func (r *mutationResolver) CreateComment(ctx context.Context, input boundary.Cre
 		return nil, err
 	}
 	result := boundary.MapCommentToBoundary(newComment)
+	r.SubMu.Lock()
+	for _, ch := range r.Subscribers[newComment.PostID] {
+		select {
+		case ch <- result:
+		default:
+		}
+	}
+	r.SubMu.Unlock()
 	return result, nil
 }
 
 // CommentAdded is the resolver for the commentAdded field.
 func (r *subscriptionResolver) CommentAdded(ctx context.Context, postID string) (<-chan *boundary.Comment, error) {
-	return nil, nil
+	postId, err := uuid.Parse(postID)
+	if err != nil {
+		return nil, err
+	}
+	ch := make(chan *boundary.Comment, 1)
+	r.SubMu.Lock()
+	r.Subscribers[postId] = append(r.Subscribers[postId], ch)
+	r.SubMu.Unlock()
+	go func() {
+		<-ctx.Done()
+		r.SubMu.Lock()
+		defer r.SubMu.Unlock()
+		list := r.Subscribers[postId]
+		for i, c := range list {
+			if c == ch {
+				r.Subscribers[postId] = append(list[:i], list[i+1:]...)
+				break
+			}
+		}
+		close(ch)
+	}()
+	return ch, nil
 }
 
 // Comment returns CommentResolver implementation.
