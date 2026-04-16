@@ -8,7 +8,7 @@ import (
 type Config struct {
 	StorageType string
 	DatabaseURL string
-} // ОБЯЗАТЕЛЬНО ПЕРЕСМОТРЕТЬ ФАЙЛ
+}
 
 func Load() *Config {
 	cfg := &Config{}
